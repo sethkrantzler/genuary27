@@ -873,7 +873,11 @@ function BackgroundGlitch({
                         : clock.elapsedTime + 2.5 + Math.random() * 2.5;
                 } else {
                     flash.visible = true;
-                    flash.nextChange = clock.elapsedTime + 0.08 + Math.random() * 0.12;
+                    flash.nextChange = clock.elapsedTime + (
+                        flash.remaining === 1
+                            ? 1.5
+                            : 0.08 + Math.random() * 0.12
+                    );
                 }
             }
             const backgroundMaterial = blissMesh.material as THREE.MeshBasicMaterial;
@@ -881,7 +885,6 @@ function BackgroundGlitch({
             if (backgroundMaterial.map !== backgroundTexture) {
                 backgroundMaterial.map = backgroundTexture;
             }
-            faceMeshes.group.visible = !flash.visible;
             const dimensions = getWindowDimensions(
                 camera,
                 texture,
