@@ -45,6 +45,7 @@ const LOGO_IMAGE_PATHS = LOGO_IMAGE_NAMES.map(
 );
 const CRITICAL_LOGO_INDEX = LOGO_IMAGE_NAMES.indexOf('Critical.png');
 const RECYCLE_LOGO_INDEX = LOGO_IMAGE_NAMES.indexOf('recyclebin.png');
+const ALERT_LOGO_INDEX = LOGO_IMAGE_NAMES.indexOf('Alert.png');
 const BLISS_IMAGE_PATH = `${import.meta.env.BASE_URL}images/bliss.png`;
 const BSOD_IMAGE_PATH = `${import.meta.env.BASE_URL}images/day2/optimized/Windows_9X_BSOD.png`;
 const SPAWN_DEPTH = 12;
@@ -598,6 +599,7 @@ function BackgroundGlitch({
     texture,
     bsodTexture,
     recycleTexture,
+    alertTexture,
     criticalTexture,
     eyeVerticalPosition,
     mouthVerticalPosition,
@@ -610,6 +612,7 @@ function BackgroundGlitch({
     texture: THREE.Texture;
     bsodTexture: THREE.Texture;
     recycleTexture: THREE.Texture;
+    alertTexture: THREE.Texture;
     criticalTexture: THREE.Texture;
     eyeVerticalPosition: number;
     mouthVerticalPosition: number;
@@ -885,6 +888,15 @@ function BackgroundGlitch({
             if (backgroundMaterial.map !== backgroundTexture) {
                 backgroundMaterial.map = backgroundTexture;
             }
+            const eyeTexture = flash.visible ? alertTexture : recycleTexture;
+            const leftEyeMaterial = faceMeshes.leftEye.material as THREE.MeshBasicMaterial;
+            const rightEyeMaterial = faceMeshes.rightEye.material as THREE.MeshBasicMaterial;
+            if (leftEyeMaterial.map !== eyeTexture) {
+                leftEyeMaterial.map = eyeTexture;
+            }
+            if (rightEyeMaterial.map !== eyeTexture) {
+                rightEyeMaterial.map = eyeTexture;
+            }
             const dimensions = getWindowDimensions(
                 camera,
                 texture,
@@ -1001,10 +1013,14 @@ const Day2Project = () => {
         BLISS_IMAGE_PATH,
         BSOD_IMAGE_PATH,
     ]);
-    const [criticalFaceTexture, recycleFaceTexture] = useLoader(THREE.TextureLoader, [
-        LOGO_IMAGE_PATHS[CRITICAL_LOGO_INDEX],
-        LOGO_IMAGE_PATHS[RECYCLE_LOGO_INDEX],
-    ]);
+    const [criticalFaceTexture, recycleFaceTexture, alertFaceTexture] = useLoader(
+        THREE.TextureLoader,
+        [
+            LOGO_IMAGE_PATHS[CRITICAL_LOGO_INDEX],
+            LOGO_IMAGE_PATHS[RECYCLE_LOGO_INDEX],
+            LOGO_IMAGE_PATHS[ALERT_LOGO_INDEX],
+        ],
+    );
     const logoTextures = useMemo(
         () => textures.slice(0, LOGO_IMAGE_PATHS.length),
         [textures],
@@ -1021,11 +1037,11 @@ const Day2Project = () => {
     );
 
     useEffect(() => {
-        [...textures, criticalFaceTexture, recycleFaceTexture].forEach((texture) => {
+        [...textures, criticalFaceTexture, recycleFaceTexture, alertFaceTexture].forEach((texture) => {
             texture.colorSpace = THREE.SRGBColorSpace;
             texture.needsUpdate = true;
         });
-    }, [criticalFaceTexture, recycleFaceTexture, textures]);
+    }, [alertFaceTexture, criticalFaceTexture, recycleFaceTexture, textures]);
 
     useEffect(() => {
         const previousPosition = camera.position.clone();
@@ -1155,6 +1171,7 @@ const Day2Project = () => {
                 texture={blissTexture}
                 bsodTexture={bsodTexture}
                 recycleTexture={recycleFaceTexture}
+                alertTexture={alertFaceTexture}
                 criticalTexture={criticalFaceTexture}
                 eyeVerticalPosition={settings.eyeVerticalPosition}
                 mouthVerticalPosition={settings.mouthVerticalPosition}
