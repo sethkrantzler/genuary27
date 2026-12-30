@@ -238,7 +238,8 @@ function getRotation(column: number, row: number, columns: number, rows: number)
 
 const Day30Project = () => {
     const { size } = useThree();
-    const [gridLongSide, setGridLongSide] = useState(16);
+    const isMobile = size.width <= 768 || window.matchMedia('(pointer: coarse)').matches;
+    const [gridLongSide, setGridLongSide] = useState(isMobile ? 12 : 16);
     const [noiseScale, setNoiseScale] = useState(12);
     const [animationsEnabled, setAnimationsEnabled] = useState(true);
     const [colorOverlayIndex, setColorOverlayIndex] = useState(-1);
@@ -258,7 +259,11 @@ const Day30Project = () => {
         speed: 0.5,
         movement: 'arc' as MovementStyle,
     });
-    const guiSettings = useRef<{ animationFrequency: number; animationSpeed: number } | null>(null);
+    const guiSettings = useRef<{
+        gridLongSide: number;
+        animationFrequency: number;
+        animationSpeed: number;
+    } | null>(null);
     const guiControls = useRef<Array<{ updateDisplay: () => void } | null>>([]);
     const tileElements = useRef<(HTMLDivElement | null)[]>([]);
     const tilesRef = useRef(tiles);
@@ -288,6 +293,15 @@ const Day30Project = () => {
     useEffect(() => {
         setTiles(createGridTiles(columns, rows));
     }, [columns, rows]);
+
+    useEffect(() => {
+        const defaultGridLongSide = isMobile ? 12 : 16;
+        setGridLongSide(defaultGridLongSide);
+        if (guiSettings.current) {
+            guiSettings.current.gridLongSide = defaultGridLongSide;
+            guiControls.current[2]?.updateDisplay();
+        }
+    }, [isMobile]);
 
     useLayoutEffect(() => {
         tilesRef.current = tiles;
@@ -329,12 +343,12 @@ const Day30Project = () => {
             animationSpeed: animationSettings.current.speed,
         };
         guiSettings.current = settings;
-        gui.add(settings, 'gridLongSide', 10, 25, 1)
-            .name('Long side (tiles)')
-            .onChange(setGridLongSide);
         gui.add(settings, 'noiseScale', 0, 100, 0.5)
             .name('Noise')
             .onChange(setNoiseScale);
+        guiControls.current[2] = gui.add(settings, 'gridLongSide', 10, 25, 1)
+            .name('Long side (tiles)')
+            .onChange(setGridLongSide);
         guiControls.current[0] = gui.add(settings, 'animationFrequency', 0.05, 12, 0.01)
             .name('Animation frequency (s)')
             .onChange((value: number) => {
@@ -670,7 +684,7 @@ const Day30Project = () => {
                                                 <feTurbulence
                                                     type="fractalNoise"
                                                     baseFrequency={tile.frequency}
-                                                    numOctaves="3"
+                                                    numOctaves={isMobile ? 2 : 3}
                                                     seed={tile.seed}
                                                     result="noise"
                                                 />
@@ -702,6 +716,7 @@ const Day30Project = () => {
             <PromptHint
                 prompt={'A copy of a copy of a copy.'}
                 hint={'Tap to cycle color styles. Double tap to toggle animation.'}
+                color={'#000'}
             />
         </>
     );
