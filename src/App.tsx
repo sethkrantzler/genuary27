@@ -107,7 +107,7 @@ function BackButton() {
 export function App() {
 
   return (
-    <BrowserRouter basename={import.meta.env.MODE === 'production' ? '/genuary26' : '/'}>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <BackButton />
       <Canvas
         camera={{

@@ -1,14 +1,13 @@
 {
-  "name": "gen27",
+  "name": "genuary27",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/copy-spa-fallback.mjs",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "deploy": "gh-pages -d dist"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -28,7 +27,6 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "gh-pages": "^6.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
