@@ -447,7 +447,6 @@ const Day30Project = () => {
             const eligibleBlocks = [...matchingTiles.entries()]
                 .filter(([, indices]) => indices.length >= 2);
             if (eligibleBlocks.length === 0) {
-                scheduleNextSwap();
                 return;
             }
 
