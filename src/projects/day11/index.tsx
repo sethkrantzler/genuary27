@@ -40,7 +40,6 @@ const Day11Project = () => {
 
     return (
         <>
-        <CompletedSketch day={11} />
         <PromptHint prompt={'A pattern with a secret.'} hint={''}/>
         </>
     );
