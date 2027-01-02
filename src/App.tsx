@@ -14,6 +14,9 @@ const DayCode = () => {
     useEffect(() => {
         if (!day) return;
 
+        setProjectComponent(null);
+        setError(null);
+
         const loadProject = async () => {
             try {
                 const module = await import(`./projects/day${day}/index.tsx`);
@@ -29,18 +32,11 @@ const DayCode = () => {
     }, [day]);
 
     if (error) {
-        return (
-            <Html center>
-                <div>{error}</div>
-            </Html>
-        );
+        return null;
     }
 
     if (!ProjectComponent) {
-        return (
-            <Html center>
-            </Html>
-        );
+        return null;
     }
 
     return (

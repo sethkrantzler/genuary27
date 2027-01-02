@@ -9,6 +9,7 @@ import {
     UnrealBloomPass,
 } from 'three-stdlib';
 import { PromptHint } from '../../components/PromptHint';
+import { CompletedSketch } from '../../utils/utils';
 
 const LOGO_IMAGE_NAMES = [
     'Accessibility Wizard.png',
@@ -1181,6 +1182,7 @@ const Day2Project = () => {
                 falloffScale={settings.falloffScale}
                 speedLineScene={speedLineScene}
             />
+            <CompletedSketch day={2} />
             <PromptHint prompt="Y2K." hint="" />
         </>
     );

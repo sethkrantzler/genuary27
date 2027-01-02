@@ -3,6 +3,7 @@ import GUI from 'lil-gui';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { PromptHint } from '../../components/PromptHint';
+import { CompletedSketch } from '../../utils/utils';
 
 const DRAW_SIZE = 1024;
 const DRAW_PADDING = DRAW_SIZE * 0.06;
@@ -667,6 +668,7 @@ const Day19Project = () => {
                 hint="Tap for 3x3 grid. Double tap or press H to toggle controls."
                 color="#ffffff"
             />
+            <CompletedSketch day={19} />
             <Html fullscreen zIndexRange={[0, 0]}>
                 <div
                     style={{

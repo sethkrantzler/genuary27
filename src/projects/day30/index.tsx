@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import { PromptHint } from '../../components/PromptHint';
 import { useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { CompletedSketch } from '../../utils/utils';
 
 const BLOCK_COUNT = 5;
 const BLOCK_IMAGE_PATHS = Array.from(
@@ -599,6 +600,7 @@ const Day30Project = () => {
 
     return (
         <>
+            <CompletedSketch day={30} />
             <Html fullscreen zIndexRange={[0, 0]}>
                 <div
                     style={{
