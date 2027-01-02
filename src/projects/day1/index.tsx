@@ -3,7 +3,7 @@ import GUI from 'lil-gui';
 import { PromptHint } from '../../components/PromptHint';
 import { useThree, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FullScreenShader, useShaderTweakables } from '../../utils/utils';
+import { CompletedSketch, FullScreenShader, useShaderTweakables } from '../../utils/utils';
 
 const DAY1_FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uResolution;
@@ -92,9 +92,10 @@ const Day1Project = () => {
     const [showOriginal, setShowOriginal] = useState(false);
     const [guiVisible, setGuiVisible] = useState(false);
     const guiRef = useRef<GUI | null>(null);
-    const lastTouchRef = useRef({ time: 0, x: 0, y: 0 });
     const tapStartRef = useRef({ x: 0, y: 0 });
     const singleTapTimerRef = useRef<number | null>(null);
+    const longPressTimerRef = useRef<number | null>(null);
+    const longPressFiredRef = useRef(false);
     const texture = useLoader(THREE.TextureLoader, `${import.meta.env.BASE_URL}images/day1/collage.jpg`);
     const { controls, uniforms } = useShaderTweakables({
         uCollage: texture,
@@ -151,10 +152,52 @@ const Day1Project = () => {
         document.body.appendChild(overlay);
 
         const handleDoubleClick = () => setShowOriginal(false);
+        const handleOverlayPointerDown = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') return;
+            tapStartRef.current = { x: event.clientX, y: event.clientY };
+            longPressFiredRef.current = false;
+            if (longPressTimerRef.current !== null) {
+                window.clearTimeout(longPressTimerRef.current);
+            }
+            longPressTimerRef.current = window.setTimeout(() => {
+                longPressFiredRef.current = true;
+                setShowOriginal(false);
+                longPressTimerRef.current = null;
+            }, 550);
+        };
+        const handleOverlayPointerMove = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') return;
+            const travel = Math.hypot(
+                event.clientX - tapStartRef.current.x,
+                event.clientY - tapStartRef.current.y,
+            );
+            if (travel > 12 && longPressTimerRef.current !== null) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+            }
+        };
+        const handleOverlayPointerUp = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') return;
+            if (longPressTimerRef.current !== null) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+            }
+        };
+
         overlay.addEventListener('dblclick', handleDoubleClick);
+        overlay.addEventListener('pointerdown', handleOverlayPointerDown);
+        overlay.addEventListener('pointermove', handleOverlayPointerMove);
+        overlay.addEventListener('pointerup', handleOverlayPointerUp);
 
         return () => {
             overlay.removeEventListener('dblclick', handleDoubleClick);
+            overlay.removeEventListener('pointerdown', handleOverlayPointerDown);
+            overlay.removeEventListener('pointermove', handleOverlayPointerMove);
+            overlay.removeEventListener('pointerup', handleOverlayPointerUp);
+            if (longPressTimerRef.current !== null) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+            }
             overlay.remove();
         };
     }, [showOriginal]);
@@ -206,47 +249,74 @@ const Day1Project = () => {
     }, [controls, showOriginal]);
 
     useEffect(() => {
+        const clearLongPress = () => {
+            if (longPressTimerRef.current !== null) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+            }
+        };
+
+        const handleTouchStart = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse' || showOriginal) return;
+
+            const target = event.target instanceof Element ? event.target : null;
+            if (target?.closest('.lil-gui')) return;
+
+            tapStartRef.current = { x: event.clientX, y: event.clientY };
+            longPressFiredRef.current = false;
+            clearLongPress();
+            longPressTimerRef.current = window.setTimeout(() => {
+                longPressFiredRef.current = true;
+                setGuiVisible(false);
+                setShowOriginal(true);
+                longPressTimerRef.current = null;
+            }, 550);
+        };
+
+        const handleTouchMove = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse') return;
+            const travel = Math.hypot(
+                event.clientX - tapStartRef.current.x,
+                event.clientY - tapStartRef.current.y,
+            );
+            if (travel > 12) clearLongPress();
+        };
+
         const handleTouchEnd = (event: PointerEvent) => {
             if (event.pointerType === 'mouse') return;
 
-            const target = event.target instanceof Element
-                ? event.target
-                : null;
+            clearLongPress();
+            if (longPressFiredRef.current) {
+                longPressFiredRef.current = false;
+                return;
+            }
+
+            const target = event.target instanceof Element ? event.target : null;
             if (target?.closest('.lil-gui')) return;
 
             const travel = Math.hypot(
                 event.clientX - tapStartRef.current.x,
                 event.clientY - tapStartRef.current.y,
             );
-            if (travel > 12) {
-                lastTouchRef.current = { time: 0, x: 0, y: 0 };
-                return;
+            if (travel > 12) return;
+
+            if (singleTapTimerRef.current !== null) {
+                window.clearTimeout(singleTapTimerRef.current);
             }
-
-            const now = performance.now();
-            const previous = lastTouchRef.current;
-
-            if (now - previous.time < 320) {
-                if (singleTapTimerRef.current !== null) {
-                    window.clearTimeout(singleTapTimerRef.current);
-                    singleTapTimerRef.current = null;
-                }
-                setShowOriginal((current) => !current);
-                setGuiVisible(false);
-                lastTouchRef.current = { time: 0, x: 0, y: 0 };
-                return;
-            }
-
-            lastTouchRef.current = { time: now, x: event.clientX, y: event.clientY };
             singleTapTimerRef.current = window.setTimeout(() => {
                 if (!showOriginal) setGuiVisible((current) => !current);
                 singleTapTimerRef.current = null;
-            }, 340);
+            }, 0);
         };
 
+        window.addEventListener('pointerdown', handleTouchStart);
+        window.addEventListener('pointermove', handleTouchMove);
         window.addEventListener('pointerup', handleTouchEnd);
         return () => {
+            window.removeEventListener('pointerdown', handleTouchStart);
+            window.removeEventListener('pointermove', handleTouchMove);
             window.removeEventListener('pointerup', handleTouchEnd);
+            clearLongPress();
             if (singleTapTimerRef.current !== null) {
                 window.clearTimeout(singleTapTimerRef.current);
             }
@@ -299,6 +369,7 @@ const Day1Project = () => {
 
     return (
         <>
+            <CompletedSketch day={1} />
             {!showOriginal && (
                 <FullScreenShader
                     fragmentShader={DAY1_FRAGMENT_SHADER}
@@ -310,7 +381,7 @@ const Day1Project = () => {
             {!showOriginal && (
                 <PromptHint
                     prompt={'No AI could do this.'}
-                    hint={'Drag: X = zoom, Y = segments · H/tap = controls · Double tap/click = original'}
+                    hint={'Drag: X = zoom, Y = segments · H/single tap = controls · Double-click/long press = original'}
                 />
             )}
         </>

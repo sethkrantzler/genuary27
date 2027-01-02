@@ -3,6 +3,7 @@ import GUI from 'lil-gui';
 import { PromptHint } from '../../components/PromptHint';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { CompletedSketch } from '../../utils/utils';
 
 
 const Day11Project = () => {
@@ -39,6 +40,7 @@ const Day11Project = () => {
 
     return (
         <>
+        <CompletedSketch day={11} />
         <PromptHint prompt={'A pattern with a secret.'} hint={''}/>
         </>
     );
