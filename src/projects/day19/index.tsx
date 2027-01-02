@@ -6,10 +6,10 @@ import { PromptHint } from '../../components/PromptHint';
 
 const DRAW_SIZE = 1024;
 const DRAW_PADDING = DRAW_SIZE * 0.06;
-const BACKGROUND_COLOR = '#f6f1e8';
+const BACKGROUND_COLOR = '#0d0b10';
 
 const PALETTES = {
-    Rainbow: ['#e63946', '#ff9f1c', '#ffd166', '#06d6a0', '#118ab2', '#8338ec'],
+    Rainbow: ['#e63946', '#ff9f1c', '#fffc66', '#06d617', '#257ac9', '#1931a8', '#6b00d6'],
     CMYK: ['#00a8e8', '#ec008c', '#ffe600', '#171717'],
     'Warm earth': ['#6f1d1b', '#bb9457', '#432818', '#99582a', '#a4ac86', '#656d4a'],
 } as const;
@@ -283,10 +283,10 @@ const Day19Project = () => {
     const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
     const settingsRef = useRef<SketchSettings>({ ...DEFAULT_SETTINGS });
     const algorithmControlRef = useRef<{ updateDisplay: () => void } | null>(null);
-    const paletteControlRef = useRef<{ updateDisplay: () => void } | null>(null);
     const pauseControlRef = useRef<{ updateDisplay: () => void } | null>(null);
     const pauseAnimationRef = useRef<((paused: boolean) => void) | null>(null);
     const resetAnimationRef = useRef<(() => void) | null>(null);
+    const toggleGUIRef = useRef<(() => void) | null>(null);
 
     useEffect(() => {
         const gui = new GUI();
@@ -300,7 +300,7 @@ const Day19Project = () => {
             'Concentric spiral': 'spiral',
             'Gosper curve': 'gosper',
         }).name('Path algorithm');
-        paletteControlRef.current = gui.add(settings, 'palette', Object.keys(PALETTES))
+        gui.add(settings, 'palette', Object.keys(PALETTES))
             .name('Color palette');
         gui.add(settings, 'density', 12, 120, 1).name('Path density');
         gui.add(settings, 'randomness', 0, 1, 0.01).name('Randomness');
@@ -335,18 +335,31 @@ const Day19Project = () => {
         gui.add({ reset: () => resetAnimationRef.current?.() }, 'reset')
             .name('Clear & restart');
 
-        const toggleGUIVisibility = (event: KeyboardEvent) => {
+        const toggleGUIVisibility = () => {
+            gui.domElement.style.display = gui.domElement.style.display === 'none' ? '' : 'none';
+        };
+        toggleGUIRef.current = toggleGUIVisibility;
+
+        const handleGUIKeydown = (event: KeyboardEvent) => {
             if (event.key.toLowerCase() === 'h') {
-                gui.domElement.style.display = gui.domElement.style.display === 'none' ? '' : 'none';
+                toggleGUIVisibility();
             }
         };
-        window.addEventListener('keydown', toggleGUIVisibility);
+        const stopGUIEventPropagation = (event: Event) => event.stopPropagation();
+        const guiEvents = ['pointerdown', 'pointerup', 'click', 'dblclick'] as const;
+        guiEvents.forEach((eventName) => {
+            gui.domElement.addEventListener(eventName, stopGUIEventPropagation);
+        });
+        window.addEventListener('keydown', handleGUIKeydown);
 
         return () => {
-            window.removeEventListener('keydown', toggleGUIVisibility);
+            window.removeEventListener('keydown', handleGUIKeydown);
+            guiEvents.forEach((eventName) => {
+                gui.domElement.removeEventListener(eventName, stopGUIEventPropagation);
+            });
             algorithmControlRef.current = null;
-            paletteControlRef.current = null;
             pauseControlRef.current = null;
+            toggleGUIRef.current = null;
             gui.destroy();
         };
     }, []);
@@ -616,11 +629,7 @@ const Day19Project = () => {
             if (lastTapAt !== null && now - lastTapAt < 350) {
                 if (tapTimer !== null) window.clearTimeout(tapTimer);
                 tapTimer = null;
-                const paletteNames = Object.keys(PALETTES) as PaletteName[];
-                const currentPaletteIndex = paletteNames.indexOf(settingsRef.current.palette);
-                settingsRef.current.palette = paletteNames[(currentPaletteIndex + 1) % paletteNames.length];
-                colorIndex = 0;
-                paletteControlRef.current?.updateDisplay();
+                toggleGUIRef.current?.();
                 lastTapAt = null;
             } else {
                 lastTapAt = now;
@@ -653,6 +662,11 @@ const Day19Project = () => {
 
     return (
         <>
+            <PromptHint
+                prompt="Ignore All Previous Instructions"
+                hint="Tap for 3x3 grid. Double tap or press H to toggle controls."
+                color="#ffffff"
+            />
             <Html fullscreen zIndexRange={[0, 0]}>
                 <div
                     style={{
@@ -682,11 +696,6 @@ const Day19Project = () => {
                     />
                 </div>
             </Html>
-            <PromptHint
-                prompt="Ignore All Previous Instructions"
-                hint="Tap for 3x3 grid. Double tap to change palettes. Press H for controls."
-                color="#302a25"
-            />
         </>
     );
 };
