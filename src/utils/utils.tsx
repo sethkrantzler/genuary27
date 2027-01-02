@@ -470,9 +470,35 @@ export const DEFAULT_VERTEX_SHADER: string = /* glsl */ `
   }
 `;
 
+export type ShaderUniformValue = THREE.IUniform['value'];
+
+export function createShaderTweakables<T extends Record<string, ShaderUniformValue>>(initial: T) {
+  const uniforms = Object.fromEntries(
+    Object.entries(initial).map(([name, value]) => [name, { value }]),
+  ) as Record<keyof T, THREE.IUniform>;
+
+  const controls = {} as T;
+  for (const name of Object.keys(initial) as (keyof T)[]) {
+    Object.defineProperty(controls, name, {
+      enumerable: true,
+      get: () => uniforms[name].value,
+      set: (value: ShaderUniformValue) => {
+        uniforms[name].value = value;
+      },
+    });
+  }
+
+  return { controls, uniforms };
+}
+
+export function useShaderTweakables<T extends Record<string, ShaderUniformValue>>(initial: T) {
+  return useMemo(() => createShaderTweakables(initial), []);
+}
+
 // FullScreenShader.tsx
 type FullScreenShaderProps = {
-  fragmentPath: string;
+  fragmentPath?: string;
+  fragmentShader?: string;
   uniforms?: Record<string, THREE.IUniform>;
   transparent?: boolean;
   onClick?: (event: THREE.Event) => void;
@@ -480,6 +506,7 @@ type FullScreenShaderProps = {
 
 export const FullScreenShader: React.FC<FullScreenShaderProps> = ({
   fragmentPath,
+  fragmentShader: fragmentShaderProp,
   uniforms = {},
   transparent = false,
   onClick
@@ -487,12 +514,17 @@ export const FullScreenShader: React.FC<FullScreenShaderProps> = ({
   const { viewport, gl } = useThree();
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const mouse = useRef(new THREE.Vector2());
-  const [fragmentShader, setFragmentShader] = useState<string | null>(null);
+  const [fragmentShader, setFragmentShader] = useState<string | null>(fragmentShaderProp ?? null);
 
   // Load fragment shader
   useEffect(() => {
-    let cancelled = false;
+    if (fragmentShaderProp) {
+      setFragmentShader(fragmentShaderProp);
+      return;
+    }
+    if (!fragmentPath) return;
 
+    let cancelled = false;
     const load = async () => {
       const res = await fetch(fragmentPath);
       const text = await res.text();
@@ -501,7 +533,7 @@ export const FullScreenShader: React.FC<FullScreenShaderProps> = ({
 
     load();
     return () => { cancelled = true };
-  }, [fragmentPath]);
+  }, [fragmentPath, fragmentShaderProp]);
 
   // Merge uniforms
   const mergedUniforms = useMemo(() => {
@@ -515,13 +547,17 @@ export const FullScreenShader: React.FC<FullScreenShaderProps> = ({
     };
   }, [viewport.width, viewport.height, uniforms]);
 
-  // Animate time + resolution
+  // Keep built-in and user-provided uniforms synchronized every frame.
   useFrame(({ clock }) => {
     if (!materialRef.current) return;
     const u = materialRef.current.uniforms;
 
     u.uTime.value = clock.getElapsedTime();
     u.uResolution.value.set(viewport.width, viewport.height);
+
+    for (const [name, uniform] of Object.entries(uniforms)) {
+      if (u[name]) u[name].value = uniform.value;
+    }
   });
 
   // Smooth mouse
