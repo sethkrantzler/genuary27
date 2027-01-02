@@ -224,7 +224,7 @@ const Day1Project = () => {
             const normalizedX = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
             const normalizedY = THREE.MathUtils.clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1);
 
-            controls.uZoom = THREE.MathUtils.lerp(0.05, 1.5, normalizedX);
+            controls.uZoom = THREE.MathUtils.lerp(0.01, 1.5, normalizedX);
             controls.uSegments = Math.round(THREE.MathUtils.lerp(3, 16, normalizedY));
         };
 
@@ -337,7 +337,7 @@ const Day1Project = () => {
         gui.add(controls, 'uIterations', 1, 7, 1).name('Fractal iterations');
         gui.add(controls, 'uSegments', 3, 16, 1).name('Kaleidoscope segments');
         gui.add(controls, 'uScale', 1.2, 2.5, 0.01).name('Koch scale');
-        gui.add(controls, 'uZoom', 0.05, 1.5, 0.01).name('Pattern zoom');
+        gui.add(controls, 'uZoom', 0.01, 1.5, 0.01).name('Pattern zoom');
         gui.add(controls, 'uScrollSpeed', -0.15, 0.15, 0.005).name('Texture Y scroll');
         gui.add(controls, 'uRotation', -Math.PI, Math.PI, 0.01).name('Rotation');
         gui.add(controls, 'uKaleidoMix', 0, 1, 0.01).name('Kaleidoscope mix');
